@@ -67,8 +67,11 @@ def ler(caminho):
     linhas, finais, linha, inicio, aspas, i = [], [], [], 0, False, 0
     while i < len(texto):
         c = texto[i]
-        if c == '"':
+        # Aspas só abrem no início do campo: em 'TUBO 1/2" PVC' são texto comum.
+        if c == '"' and (aspas or i == inicio):
             aspas = not aspas
+        elif c == '"' and texto[i - 1] == '"' and texto[inicio] == '"':
+            aspas = True  # aspas duplicadas ("") dentro de um campo entre aspas
         elif not aspas and c == separador:
             linha.append(texto[inicio:i])
             inicio = i + 1
@@ -97,6 +100,8 @@ def ler(caminho):
 def chave(codigo):
     """Normaliza o código do produto: '000123' e '123' são o mesmo item."""
     codigo = codigo.strip()
+    if not codigo:
+        return ""
     return codigo.lstrip("0") or "0" if codigo.isdigit() else codigo.upper()
 
 
@@ -116,7 +121,7 @@ def conciliar(exportacao, regras, col_codigo, col_cst, col_class):
             continue
         k = chave(valor(l[r_cod]))
         par = (codigo_fiscal(valor(l[r_cst]), 3), codigo_fiscal(valor(l[r_cls]), 6))
-        if not all(par):
+        if not k or not all(par):
             continue
         if mapa.setdefault(k, par) != par:
             conflitos.add(k)
@@ -129,7 +134,7 @@ def conciliar(exportacao, regras, col_codigo, col_cst, col_class):
         if k in conflitos:
             rel.conflitos.append(codigo)
         elif k not in mapa:
-            rel.sem_regra.append(codigo)
+            rel.sem_regra.append(codigo or "(sem código)")
         else:
             for i, novo in zip((e_cst, e_cls), mapa[k]):
                 l[i] = f'"{novo}"' if l[i].startswith('"') else novo
@@ -139,7 +144,7 @@ def conciliar(exportacao, regras, col_codigo, col_cst, col_class):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Preenche CST e classificação de IBS/CBS na exportação do ERP.")
-    p.add_argument("--version", action="version", version="conciliador-fiscal-csv 1.0.0, por Guilherme Maciel (github.com/Maciel-hub)")
+    p.add_argument("--version", action="version", version="conciliador-fiscal-csv 1.1.0, por Guilherme Maciel (github.com/Maciel-hub)")
     p.add_argument("exportacao", help="CSV exportado do ERP")
     p.add_argument("regras", help="CSV devolvido pela contabilidade")
     p.add_argument("-o", "--saida", required=True, help="CSV de saída")

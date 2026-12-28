@@ -26,6 +26,7 @@ A contabilidade devolve a tributação em uma planilha separada. Copiar à mão 
 - Cruza os arquivos pelo código do produto (`000101` e `101` são o mesmo item).
 - Recupera os zeros à esquerda do CST (3 dígitos) e da classificação (6 dígitos).
 - Mantém codificação, separador, aspas, quebras de linha e as outras colunas.
+- Aceita aspas soltas em descrições, como `TUBO 1/2" PVC`.
 - Lista produtos **sem regra** e com **regras conflitantes**, sem preenchê-los.
 
 ## Como usar
@@ -42,7 +43,44 @@ Sem regra:   1 ['000104']
 Conflitos:   1 ['000103']
 ```
 
-Para outros nomes de coluna, use `--codigo`, `--cst` e `--classificacao`. O programa termina com código `0` (tudo preenchido), `1` (há pendências) ou `2` (erro).
+### Opções
+
+| Opção | Padrão | Para que serve |
+|---|---|---|
+| `-o`, `--saida` | obrigatória | Arquivo de saída; nunca sobrescreve as entradas |
+| `--codigo` | `Codigo` | Coluna do código do produto |
+| `--cst` | `IBSCBS_CST` | Coluna do CST |
+| `--classificacao` | `IBSCBS_Classificacao` | Coluna da classificação tributária |
+
+Os nomes das colunas precisam ser os mesmos nos dois arquivos; maiúsculas e minúsculas não importam.
+
+### Códigos de saída
+
+| Código | Significado |
+|---|---|
+| `0` | Tudo preenchido |
+| `1` | Há produtos sem regra ou com conflito |
+| `2` | Erro de leitura, de coluna ou de parâmetro |
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    A[Exportação do ERP] --> C[Cruza pelo código]
+    B[Planilha da contabilidade] --> C
+    C --> D[CSV preenchido]
+    C --> E[Sem regra e conflitos]
+```
+
+**Por que não usar o módulo `csv` do Python?** Ele reescreve o arquivo inteiro e pode mudar aspas e quebras de linha. Aqui o texto original de cada campo é guardado, e só as duas colunas fiscais são trocadas.
+
+## Estrutura
+
+```text
+conciliador.py   leitura, cruzamento e linha de comando
+exemplos/        arquivos fictícios para testar
+tests/           testes automáticos
+```
 
 ## Testes
 
@@ -53,6 +91,10 @@ python -m unittest discover -s tests -v
 ## Limites
 
 A ferramenta copia as regras informadas; não valida se a tributação está correta. Essa definição é da contabilidade. Os exemplos são fictícios.
+
+## Histórico
+
+As mudanças de cada versão estão no [CHANGELOG](CHANGELOG.md).
 
 ## Autoria
 
