@@ -1,3 +1,6 @@
+# Autor: Guilherme Maciel | https://github.com/Maciel-hub
+# Copyright (c) 2026 Guilherme Maciel
+# SPDX-License-Identifier: MIT (este aviso deve ser mantido em todas as cópias)
 """Preenche CST e classificação de IBS/CBS em um CSV exportado do ERP.
 
 Só os campos preenchidos mudam: codificação, separador, aspas, quebras de
@@ -136,6 +139,7 @@ def conciliar(exportacao, regras, col_codigo, col_cst, col_class):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Preenche CST e classificação de IBS/CBS na exportação do ERP.")
+    p.add_argument("--version", action="version", version="conciliador-fiscal-csv 1.0.0, por Guilherme Maciel (github.com/Maciel-hub)")
     p.add_argument("exportacao", help="CSV exportado do ERP")
     p.add_argument("regras", help="CSV devolvido pela contabilidade")
     p.add_argument("-o", "--saida", required=True, help="CSV de saída")
